@@ -1,172 +1,77 @@
 <?php
 session_start();
-require_once __DIR__ . '/../../controller/userC.php';
-require_once __DIR__ . '/../../model/mailer.php';
+require_once __DIR__ . '/../../controller/config.php';
 
-// ------------------------------
-//  CHECK LOGIN
-// ------------------------------
-if (!isset($_SESSION['user'])) {
+$username = $_SESSION['pending_username'] ?? null;
+if (!$username) {
     header('Location: login.php');
     exit;
 }
 
-$username = $_SESSION['user']['username'] ?? null;
-if (!$username) {
-    die("Utilisateur introuvable.");
-}
+$pendingFile  = __DIR__ . '/../../controller/pending/' . $username . '.json';
+$approvedFile = __DIR__ . '/../../controller/approved/' . $username . '.json';
+$refusedDir   = __DIR__ . '/../../controller/refused/';
 
-// ------------------------------
-//  LOAD USER FROM REPOSITORY
-// ------------------------------
-$userRepo = new UserC();
-$user = $userRepo->findByUsername($username);
-
-if (!$user) {
-    die("Utilisateur introuvable.");
-}
-
-// ------------------------------
-//  PENDING JSON SYSTEM
-// ------------------------------
-$pendingDir = __DIR__ . '/../../controller/pending/';
-if (!is_dir($pendingDir)) {
-    mkdir($pendingDir, 0775, true);
-}
-
-$jsonFile = $pendingDir . $username . '.json';
-
-if (!file_exists($jsonFile)) {
-    // FIRST TIME — CREATE JSON
-    $data = [
-        'username'  => $user['username'] ?? '',
-        'firstName' => $user['firstName'] ?? '',
-        'lastName'  => $user['lastName'] ?? '',
-        'email'     => $user['email'] ?? '',
-        'role'      => $user['role'] ?? 0,
-        'status'    => 'en_attente'
-    ];
-    file_put_contents($jsonFile, json_encode($data, JSON_PRETTY_PRINT));
-}
-
-// LOAD JSON
-$data = json_decode(file_get_contents($jsonFile), true);
-
-// ------------------------------
-//  CALCULATE REMAINING TIME BASED ON FILE CREATION
-// ------------------------------
-$createdAt = filemtime($jsonFile); // timestamp of JSON file
-$status = $data['status'] ?? 'en_attente';
-$remaining = 48 * 3600 - (time() - $createdAt);
-
-// Auto-refuse if expired
-if ($status === 'en_attente' && $remaining <= 0) {
-    $status = 'refuse';
-    $data['status'] = $status;
-    file_put_contents($jsonFile, json_encode($data, JSON_PRETTY_PRINT));
-    $remaining = 0;
-}
-
-// Redirect approved users to dashboard
-if ($status === 'accepte') {
-    header('Location: user-dashboard.php');
+if (file_exists($approvedFile)) {
+    header('Location: user-dashboard.html');
     exit;
 }
 
-// ------------------------------
-//  TIMER CALCULATION
-// ------------------------------
-$hours   = floor($remaining / 3600);
-$minutes = floor(($remaining % 3600) / 60);
-$seconds = $remaining % 60;
+if (!file_exists($pendingFile)) {
+    unset($_SESSION['pending_username']);
+    header('Location: login.php');
+    exit;
+}
+
+$data = json_decode(file_get_contents($pendingFile), true);
+$createdAt = filemtime($pendingFile);
+$remaining = 48 * 3600 - (time() - $createdAt);
+
+if ($remaining <= 0) {
+    // Auto-refus
+    if (!is_dir($refusedDir)) mkdir($refusedDir, 0777, true);
+    rename($pendingFile, $refusedDir . $username . '.json');
+    unset($_SESSION['pending_username']);
+    header('Location: login.php?refused=1');
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<title>Statut du compte</title>
-<style>
-body {
-    font-family: Arial, sans-serif;
-    background:#f2f2f2;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    height:100vh;
-}
-.container {
-    background:#fff;
-    padding:30px;
-    border-radius:8px;
-    box-shadow:0 0 10px rgba(0,0,0,0.1);
-    text-align:center;
-}
-h1 { color:#333; }
-.status { font-size:1.2em; margin:20px 0; }
-.timer { font-size:1.5em; color:#555; }
-.refuse { color:red; font-weight:bold; }
-.attente { color:orange; font-weight:bold; }
-.accepte { color:green; font-weight:bold; }
-</style>
+    <meta charset="UTF-8">
+    <title>En attente de validation - PerfRan</title>
+    <style>
+        body {font-family:Arial;background:#f4f4f4;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}
+        .box {background:#fff;padding:40px;border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,0.1);text-align:center;max-width:500px;}
+        .timer {font-size:3em;font-weight:bold;color:#e67e22;margin:20px 0;}
+        .name {font-size:1.5em;margin:15px 0;color:#333;}
+    </style>
 </head>
 <body>
-
-<div class="container">
-    <h1>
-        Bonjour <?= htmlspecialchars(($user['firstName'] ?? '') . ' ' . ($user['lastName'] ?? '')) ?> !
-    </h1>
-
-    <div class="status">
-        Statut du compte :
-        <?php
-        switch($status) {
-            case 'en_attente':
-                echo '<span class="attente">En attente de validation</span>';
-                break;
-            case 'accepte':
-                echo '<span class="accepte">Accepté</span>';
-                break;
-            case 'refuse':
-                echo '<span class="refuse">Refusé par l\'administrateur</span>';
-                break;
-        }
-        ?>
-    </div>
-
-    <?php if ($status === 'en_attente'): ?>
+<div class="box">
+    <h1 class="name">Bonjour <?= htmlspecialchars($data['firstName'] . ' ' . $data['lastName']) ?> !</h1>
+    <p>Votre compte est <strong style="color:orange;">en attente de validation</strong> par l'administrateur.</p>
     <div class="timer" id="timer">
-        <?= sprintf("%02d:%02d:%02d", $hours, $minutes, $seconds) ?>
+        <?= sprintf("%02d:%02d:%02d", floor($remaining/3600), floor(($remaining%3600)/60), $remaining%60) ?>
     </div>
-    <?php endif; ?>
+    <p>Temps restant avant refus automatique</p>
 </div>
 
-<?php if ($status === 'en_attente'): ?>
 <script>
-let remaining = <?= $remaining ?>;
-const timerEl = document.getElementById('timer');
-
-const interval = setInterval(() => {
-    remaining--;
-
-    if (remaining <= 0) {
-        clearInterval(interval);
-        timerEl.textContent = "00:00:00 (Compte refusé)";
-        location.reload(); // reload to update JSON status to refused
+let time = <?= $remaining ?>;
+const timer = document.getElementById('timer');
+setInterval(() => {
+    if (time <= 0) {
+        location.reload();
         return;
     }
-
-    const h = Math.floor(remaining / 3600);
-    const m = Math.floor((remaining % 3600) / 60);
-    const s = remaining % 60;
-
-    timerEl.textContent =
-        h.toString().padStart(2,'0') + ':' +
-        m.toString().padStart(2,'0') + ':' +
-        s.toString().padStart(2,'0');
-
+    const h = String(Math.floor(time / 3600)).padStart(2, '0');
+    const m = String(Math.floor((time % 3600) / 60)).padStart(2, '0');
+    const s = String(time % 60).padStart(2, '0');
+    timer.textContent = h + ':' + m + ':' + s;
+    time--;
 }, 1000);
 </script>
-<?php endif; ?>
-
 </body>
 </html>

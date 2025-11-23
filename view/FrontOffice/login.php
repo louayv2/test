@@ -1,9 +1,10 @@
 <?php
 session_start();
-require_once __DIR__ . '/../../controller/config.php';
+
+// Chemins corrects depuis view/FrontOffice/login.php
+require_once __DIR__ . '/../../controller/config.php';     // ← config.php est dans controller/
 require_once __DIR__ . '/../../model/user.php';
 require_once __DIR__ . '/../../controller/userC.php';
-
 // Check if user just signed up successfully
 $showSignupSuccess = isset($_SESSION['signup_success']) && $_SESSION['signup_success'] === true;
 if ($showSignupSuccess) {
@@ -260,7 +261,7 @@ body {
 }
 
 .toggle {
-    background: linear-gradient(to right,#026875, #074149);
+    background: linear-gradient(to right, #026875, #074149);
     color: #fff;
     position: relative;
     left: -100%;
