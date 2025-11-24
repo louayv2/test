@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once __DIR__ . '/config.php';   // → provides $pdo
+require_once __DIR__ . '/config.php';
 
 // User must be logged in
 if (!isset($_SESSION['uid'])) {
@@ -14,7 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$uid = (int) $_SESSION['uid'];
+// Get username from session (NOT casting to int!)
+$username = $_SESSION['uid'];
 
 // === GET FORM DATA ===
 $fullname = trim($_POST['fullname'] ?? '');
@@ -23,12 +24,12 @@ $phone    = trim($_POST['phone'] ?? '');
 $newPass  = $_POST['new_password'] ?? '';
 $confirm  = $_POST['confirm_password'] ?? '';
 
-// Split fullname
+
 $names = explode(' ', $fullname, 2);
 $firstName = $names[0] ?? '';
 $lastName  = $names[1] ?? '';
 
-// === PASSWORD UPDATE ===
+
 $passwordHash = null;
 
 if (!empty($newPass)) {
@@ -44,7 +45,8 @@ if (!empty($newPass)) {
         exit;
     }
 
-    $passwordHash = sha1($newPass);
+    // Use password_hash() to match signup method
+    $passwordHash = password_hash($newPass, PASSWORD_DEFAULT);
 }
 
 // === AVATAR UPLOAD ===
@@ -59,7 +61,7 @@ if (isset($_FILES['avatar']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
     $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
     if (in_array($ext, $allowed) && $_FILES['avatar']['size'] < 5000000) {
-        $filename = "avatar_{$uid}_" . time() . ".$ext";
+        $filename = "avatar_{$username}_" . time() . ".$ext";
         $destination = $uploadDir . $filename;
 
         if (move_uploaded_file($_FILES['avatar']['tmp_name'], $destination)) {
@@ -89,22 +91,42 @@ try {
         $params[] = $avatarPath;
     }
 
-    $sql .= " WHERE uid = ?";
-    $params[] = $uid;
+    $sql .= " WHERE username = ?";
+    $params[] = $username;
 
     // Execute update
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
 
-    // === REFRESH SESSION WITH UPDATED USER DATA (CRUCIAL!!) ===
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE uid = ?");
-    $stmt->execute([$uid]);
+    // === UPDATE JSON FILE ===
+    $jsonFile = __DIR__ . '/approved/' . $username . '.json';
+    
+    if (file_exists($jsonFile)) {
+        $jsonData = json_decode(file_get_contents($jsonFile), true);
+        
+        // Update JSON with new data
+        $jsonData['firstName'] = $firstName;
+        $jsonData['lastName'] = $lastName;
+        $jsonData['email'] = $email;
+        $jsonData['phone'] = $phone ?: null;
+        
+        if ($passwordHash !== null) {
+            $jsonData['passwordHash'] = $passwordHash;
+        }
+        
+        // Save updated JSON
+        file_put_contents($jsonFile, json_encode($jsonData, JSON_PRETTY_PRINT));
+    }
+
+
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
+    $stmt->execute([$username]);
     $_SESSION['user'] = $stmt->fetch(PDO::FETCH_ASSOC);
 
     $_SESSION['success'] = "Profil mis à jour avec succès !";
 
 } catch (Exception $e) {
-    $_SESSION['error'] = "Erreur DB : " . $e->getMessage();
+    $_SESSION['error'] = "Erreur lors de la mise à jour : " . $e->getMessage();
 }
 
 // Redirect back to profile page

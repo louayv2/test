@@ -24,16 +24,6 @@ $winRate = ($user['wins'] + $user['losses']) > 0
     : 0;
 
 $fullNameDisplay = trim(($user['firstName'] ?? '') . ' ' . ($user['lastName'] ?? ''));
-
-// Success/Error messages (shown twice? → now only once, clean)
-if (isset($_SESSION['success'])) {
-    echo '<div style="background:#10b981;color:white;padding:16px;border-radius:12px;margin:20px 0;text-align:center;font-weight:600;">' . $_SESSION['success'] . '</div>';
-    unset($_SESSION['success']);
-}
-if (isset($_SESSION['error'])) {
-    echo '<div style="background:#ef4444;color:white;padding:16px;border-radius:12px;margin:20px 0;text-align:center;font-weight:600;">' . $_SESSION['error'] . '</div>';
-    unset($_SESSION['error']);
-}
 ?>
 
 <!DOCTYPE html>
@@ -59,6 +49,7 @@ if (isset($_SESSION['error'])) {
             --card: #1e293b;
             --text: #e2e8f0;
             --muted: #94a3b8;
+            --sidebar-text: #e6f7f6;
         }
         [data-theme="light"]{
             --bg: #f8fafc;
@@ -67,6 +58,8 @@ if (isset($_SESSION['error'])) {
             --muted: #6b7280;
             --label: #475569;
             --border: #e2e8f0;
+            /* Sidebar text stays light even in light mode */
+            --sidebar-text: #f0fdfa;
         }
 
         * { margin:0; padding:0; box-sizing:border-box; }
@@ -80,22 +73,61 @@ if (isset($_SESSION['error'])) {
             width:72px; height:72px; border-radius:50%; background:#ec4899; margin:0 auto 16px;
             display:flex; align-items:center; justify-content:center; font-size:28px; color:white; font-weight:bold;
         }
-        .username { font-size:19px; font-weight:700; text-align:center; margin-bottom:4px; color:var(--text); }
-        .email { font-size:13px; color:rgba(255,255,255,0.9); text-align:center; margin-bottom:16px; }
-        nav a {
-            display:flex; align-items:center; gap:12px; padding:11px 16px; color:var(--text); text-decoration:none;
-            border-radius:8px; margin-bottom:6px; font-size:14px; transition:0.2s;
+        .username { 
+            font-size:19px; 
+            font-weight:700; 
+            text-align:center; 
+            margin-bottom:4px; 
+            color:var(--sidebar-text); /* Always light */
         }
-        nav a:hover, nav a.active { background:rgba(255,255,255,0.06); }
+        .email { 
+            font-size:13px; 
+            color:rgba(255,255,255,0.85); /* Always light */
+            text-align:center; 
+            margin-bottom:16px; 
+        }
+        nav a {
+            display:flex; 
+            align-items:center; 
+            gap:12px; 
+            padding:11px 16px; 
+            color:var(--sidebar-text); /* Always light */
+            text-decoration:none;
+            border-radius:8px; 
+            margin-bottom:6px; 
+            font-size:14px; 
+            transition:0.2s;
+        }
+        nav a:hover, nav a.active { 
+            background:rgba(255,255,255,0.06);
+            color:#fff; /* Stays white on hover */
+        }
         nav a.active { font-weight:600; }
-        .logout { color:#fce7e9; margin-top:50px; }
+        .logout { 
+            color:#fce7e9; /* Always light pink */
+            margin-top:50px; 
+        }
 
-        .theme-toggle{display:block;margin:18px auto;padding:10px;border-radius:8px;border:none;background:rgba(255,255,255,0.08);color:var(--text);cursor:pointer;font-weight:600;}
+        .theme-toggle{
+            display:block;
+            margin:18px auto;
+            padding:10px;
+            border-radius:8px;
+            border:none;
+            background:rgba(255,255,255,0.08);
+            color:var(--sidebar-text); /* Always light */
+            cursor:pointer;
+            font-weight:600;
+        }
 
         .main { flex:1; margin-left:280px; padding:40px; }
         .container { max-width:1200px; margin:0 auto; }
         .card {
-            background:var(--card); border-radius:16px; padding:28px; border:1px solid var(--border); margin-bottom:24px;
+            background:var(--card); 
+            border-radius:16px; 
+            padding:28px; 
+            border:1px solid var(--border); 
+            margin-bottom:24px;
         }
         .progress-bar { height:8px; background:#334155; border-radius:4px; overflow:hidden; margin:16px 0; }
         .progress { height:100%; background:var(--green); width:88%; border-radius:4px; }
@@ -107,6 +139,9 @@ if (isset($_SESSION['error'])) {
         }
         .stat-card {
             background:rgba(30,41,59,0.7); padding:24px; border-radius:12px; border:1px solid var(--border); text-align:center;
+        }
+        [data-theme="light"] .stat-card {
+            background:rgba(248,250,252,0.9);
         }
         .stat-label { font-size:13px; color:var(--muted); margin-bottom:8px; }
         .stat-value { font-size:36px; font-weight:700; color:var(--accent); }
@@ -121,7 +156,9 @@ if (isset($_SESSION['error'])) {
             background:#334155; color:white;
         }
         [data-theme="light"] input, [data-theme="light"] textarea, [data-theme="light"] select {
-            background:#fff; color:var(--text);
+            background:#fff; 
+            color:var(--text);
+            border:1px solid #d1d5db;
         }
         button {
             background:var(--accent); color:white; padding:12px 32px; border:none; border-radius:8px;
@@ -129,10 +166,31 @@ if (isset($_SESSION['error'])) {
         }
         button:hover { background:#7c3aed; }
 
+        /* Success/Error messages */
+        .message {
+            padding:16px;
+            border-radius:12px;
+            margin:20px 0;
+            text-align:center;
+            font-weight:600;
+        }
+        .message-success {
+            background:#10b981;
+            color:white;
+        }
+        .message-error {
+            background:#ef4444;
+            color:white;
+        }
+
         /* CHOICES.JS FULL DARK MODE */
         .choices__inner {
             background: #334155 !important; border: 1px solid #475569 !important;
             border-radius: 8px !important; min-height: 48px !important; padding: 8px 12px !important;
+        }
+        [data-theme="light"] .choices__inner {
+            background: #fff !important;
+            border: 1px solid #d1d5db !important;
         }
 
         @media (max-width:992px) {
@@ -176,17 +234,20 @@ if (isset($_SESSION['error'])) {
 <main class="main">
     <div class="container">
 
-        <!-- Messages (only once now) -->
-        <?php
-        if (isset($_SESSION['success'])) {
-            echo '<div style="background:#10b981;color:white;padding:16px;border-radius:12px;margin:20px 0;text-align:center;font-weight:600;">' . $_SESSION['success'] . '</div>';
-            unset($_SESSION['success']);
-        }
-        if (isset($_SESSION['error'])) {
-            echo '<div style="background:#ef4444;color:white;padding:16px;border-radius:12px;margin:20px 0;text-align:center;font-weight:600;">' . $_SESSION['error'] . '</div>';
-            unset($_SESSION['error']);
-        }
-        ?>
+        <!-- Messages -->
+        <?php if (isset($_SESSION['success'])): ?>
+            <div class="message message-success">
+                <?= htmlspecialchars($_SESSION['success']) ?>
+            </div>
+            <?php unset($_SESSION['success']); ?>
+        <?php endif; ?>
+
+        <?php if (isset($_SESSION['error'])): ?>
+            <div class="message message-error">
+                <?= htmlspecialchars($_SESSION['error']) ?>
+            </div>
+            <?php unset($_SESSION['error']); ?>
+        <?php endif; ?>
 
         <div class="card">
             <h4>Complétez votre profil</h4>
@@ -213,7 +274,7 @@ if (isset($_SESSION['error'])) {
                 <div class="stat-card"><div class="stat-label">Défaites</div><div class="stat-value"><?= number_format($user['losses']) ?></div></div>
                 <div class="stat-card"><div class="stat-label">Taux de victoire</div><div class="stat-value"><?= $winRate ?>%</div></div>
                 <div class="stat-card"><div class="stat-label">Score total</div><div class="stat-value"><?= number_format($user['totalScore1'] + $user['totalScore2'] + $user['totalScore3']) ?></div></div>
-                <div class="stat-card"><div class col-span="stat-label">Parties jouées</div><div class="stat-value"><?= $totalGames ?></div></div>
+                <div class="stat-card"><div class="stat-label">Parties jouées</div><div class="stat-value"><?= $totalGames ?></div></div>
             </div>
         </div>
 
@@ -244,8 +305,8 @@ if (isset($_SESSION['error'])) {
                         <input type="text" name="phone" value="<?= htmlspecialchars($user['phone'] ?? '') ?>">
                     </div>
 
-                    <div style="grid-column: span 2; margin-top: 32px; padding-top: 32px; border-top: 1px solid #475569;">
-                        <h5 style="margin-bottom:16px; color:var(--label);">Changer le mot de passe <small style="color:#94a3b8">(laisser vide pour ne pas modifier)</small></h5>
+                    <div style="grid-column: span 2; margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--border);">
+                        <h5 style="margin-bottom:16px; color:var(--label);">Changer le mot de passe <small style="color:var(--muted)">(laisser vide pour ne pas modifier)</small></h5>
                         <div class="form-grid">
                             <div>
                                 <label>Nouveau mot de passe</label>

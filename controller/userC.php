@@ -6,13 +6,13 @@ class UserC
 {
     private PDO $pdo;
 
-    // CORRIGÉ : c'est __construct(), pas __DIR__() !!!
+    
     public function __construct()
     {
         $this->pdo = obtenirPDO();
     }
 
-    // Trouver par email
+    
     public function findByEmail(string $email): ?array
     {
         $stmt = $this->pdo->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");

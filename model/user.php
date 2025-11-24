@@ -2,7 +2,7 @@
 
 
 class User {
-    // === Attributs ===
+    
     private $uid;           // ID unique de l'utilisateur 
     private $username;      // Nom d'utilisateur
     private $firstName;     // Prénom
@@ -21,9 +21,9 @@ class User {
     private $gamesPlayed1;  // Parties jouées jeu 1
     private $gamesPlayed2;  // Parties jouées jeu 2
     private $gamesPlayed3;  // Parties jouées jeu 3
-    private $wins;          // Nombre de victoires totales
-    private $losses;        // Nombre de défaites totales
-    private $creationDate;  // Date de création du compte
+    private $wins;         
+    private $losses;       
+    private $creationDate;  
 
   
     public function __construct(
@@ -136,7 +136,7 @@ class User {
     public function getCreationDate() { return $this->creationDate; }
     public function setCreationDate($date) { $this->creationDate = $date; }
 
-    // === Méthodes utilitaires ===
+    
     public function getFullName() {
         $parts = array_filter([$this->firstName, $this->lastName]);
         return !empty($parts) ? implode(' ', $parts) : $this->username;

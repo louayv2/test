@@ -1,10 +1,10 @@
 {
     "username": "ADMIN",
-    "firstName": "",
+    "firstName": "louay",
     "lastName": "",
     "email": "louayfkiri06@gmail.com",
-    "phone": "",
+    "phone": null,
     "passwordHash": "$2y$10$G9HBga8KqcHB8Ub7eozWyuP8icGoPnSWmFajjZRNrm3OsV6Ju2OsG",
-    "role": 0,
+    "role": 1,
     "accepted": true
 }

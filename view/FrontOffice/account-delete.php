@@ -2,7 +2,7 @@
 session_start();
 require_once __DIR__ . '/../../controller/config.php';
 if (!isset($_SESSION['uid'])) {
-    header('Location: ' . BASE_URL . 'view/FrontOffice/login.php');
+    header('Location: ' . BASE_URL . 'projet-web/view/FrontOffice/login.php');
     exit;
 }
 ?>
@@ -29,6 +29,17 @@ if (!isset($_SESSION['uid'])) {
             --text: #e2e8f0;
             --button-danger: #dc2626;
             --button-danger-hover: #b91c1c;
+        }
+         body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('<?= BASE_URL ?>view/FrontOffice/assets/images/waiting2-bg.gif') center center;
+            background-size: cover;
+            z-index: -2;
         }
         /* Light theme overrides */
         [data-theme="light"] {
